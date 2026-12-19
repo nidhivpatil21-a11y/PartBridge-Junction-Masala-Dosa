@@ -4,17 +4,31 @@ PartBridge connects factories that urgently need spare parts with nearby supplie
 
 ## What Is Included
 
-| Area | Features |
-|---|---|
-| **Matching Engine (Member 3)** | Part-number normalisation, alias recognition, bearing dimensions, specification comparison, explainable 0–100 compatibility score, exact / compatible / possible classification, stock and distance ranking. |
-| **Inventory Ingestion (Member 3)** | Upload messy Excel (.xlsx) and CSV files, flexible column recognition, part-number cleaning, duplicate merging, invalid-row reporting and preview before import. |
-| **Business Impact (Member 4)** | Downtime cost estimates, downtime cost avoided estimates, supplier savings and pilot metrics. |
-| **Emergency Broadcast (Member 4)** | Send stored emergency broadcasts to suppliers, receive accept/reject responses, compare price, quantity and ETA, and track updates. |
-| **Trust (Member 4)** | Inventory freshness indicators, verification flags and stock confirmation functionality. |
-| **Supplier Map (Member 4)** | Leaflet map showing registered suppliers, approximate locations and listed inventory. |
-| **Backend (Member 2)** | FastAPI and SQLite, request tracking, supplier and inventory management, and database migrations. |
-| **Frontend (Member 1)** | Single-page dashboard with search, results, inventory upload, requests, broadcasts, supplier portal and analytics. |
-| **Demo Data** | Fictional Nagpur supplier network with 5 dealers, 3 repair shops and approximately 60 inventory records. |
+## Key Features
+
+- **Smart Spare Parts Search:** Search for spare parts using part numbers or names and find matching suppliers based on compatibility, specifications, stock availability and distance.
+
+- **Intelligent Part Matching:** Identifies exact and compatible alternatives using part-number normalisation, alias recognition, bearing dimensions and specification comparison.
+
+- **Supplier Inventory Management:** Allows suppliers to register, upload Excel or CSV inventory files, manage their stock and update availability.
+
+- **Inventory Data Cleaning:** Automatically recognises different column names, cleans part numbers, merges duplicate entries and reports invalid records before importing inventory.
+
+- **Emergency Spare Parts Requests:** Send urgent requests to multiple suppliers and receive their availability, price, quantity and estimated delivery time.
+
+- **Supplier Response Comparison:** Compare supplier responses and choose the most suitable offer based on price, quantity and delivery time.
+
+- **Stock Verification:** Check stock availability through supplier confirmation and view inventory freshness indicators.
+
+- **Supplier Location Map:** View registered suppliers on an interactive map along with their approximate locations and available inventory.
+
+- **Business Impact Analytics:** Estimate potential downtime costs, downtime costs avoided, supplier savings and other pilot performance metrics.
+
+- **Request Tracking:** Track spare part requests and monitor supplier responses and request status from one dashboard.
+
+## Demo Environment
+
+PartBridge includes a fictional supplier network based around Nagpur, Maharashtra, with sample dealers, repair shops and inventory records to demonstrate the platform's features.
 
 ## Technology Stack
 
