@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PartBridge | Industrial Parts Marketplace</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+    <aside class="sidebar">
+        <h2>Part<span>Bridge</span></h2>
+        <p class="side-label">Menu</p>
+        <a class="active" href="#dashboard" data-nav="dashboard">Home</a>
+        <a href="#search" data-nav="search">Find Spare Parts</a>
+        <a href="#inventory" data-nav="inventory">Supplier Inventory</a>
+        <a href="#requests" data-nav="requests">Factory Requests</a>
+        <a href="#broadcast" data-nav="broadcast">Emergency Broadcast</a>
+        <a href="#portal" data-nav="portal">Supplier Portal</a>
+        <a href="#analytics" data-nav="analytics">Impact &amp; Analytics</a>
+        <a href="supplier_map.html" target="_blank" rel="noopener">Supplier Map</a>
+
+        <div class="sidebar-bottom">
+            <div class="status-dot" id="statusDot"></div>
+            Backend connection
+            <span id="connectionStatus">Checking...</span>
+        </div>
+    </aside>
+
+    <main class="main" id="top">
+        <header class="topbar">
+            <div>
+                                <h1 id="pageTitle">Home</h1>
+                <p class="muted" id="pageSubtitle">Find compatible industrial spare parts and suppliers, and decide faster.</p>
+            </div>
+            <div class="topbar-actions">
+                <button class="secondary" id="demoButton" type="button" title="Loads a sample network of Nagpur suppliers">Load sample data</button>
+                <div class="profile">PB</div>
+            </div>
+        </header>
+        <div id="globalMessage" class="message" aria-live="polite"></div>
+
+        <section class="stats" data-view="dashboard">
+            <div class="stat-card"><p>Registered Suppliers</p><h2 id="supplierCount">--</h2></div>
+            <div class="stat-card"><p>Inventory Items</p><h2 id="inventoryCount">--</h2></div>
+            <div class="stat-card"><p>Factory Requests</p><h2 id="requestCount">--</h2></div>
+        </section>
+
+        <section class="panel" data-view="dashboard">
+            <h2>How to use PartBridge</h2>
+            <p class="muted">Follow these four steps. Each opens its own screen from the menu.</p>
+            <div class="steps">
+                <div class="step"><h3>1. Add data</h3><p>Click <b>Load sample data</b> (top right) to add sample suppliers and stock.</p><button type="button" class="secondary" data-goto="inventory">Open Supplier Inventory</button></div>
+                <div class="step"><h3>2. Find a part</h3><p>Enter the part and quantity. PartBridge ranks who to call first.</p><button type="button" data-goto="search">Find Spare Parts</button></div>
+                <div class="step"><h3>3. Part is urgent?</h3><p>Send one emergency request to every supplier at once.</p><button type="button" class="secondary" data-goto="broadcast">Emergency Broadcast</button></div>
+                <div class="step"><h3>4. See the impact</h3><p>Estimate downtime cost avoided and money saved.</p><button type="button" class="secondary" data-goto="analytics">Impact &amp; Analytics</button></div>
+            </div>
+        </section>
+
+        <section class="panel" id="search" data-view="search">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">SMART SUPPLIER DISCOVERY</p>
+                    <h2>Find a Spare Part</h2>
+                    <p class="muted">Describe the part in your own words or by part number. PartBridge compares part numbers, dimensions, seal type and manufacturer and explains every match.</p>
+                </div>
+            </div>
+
+            <form id="searchForm">
+                <div class="form-grid">
+                    <div>
+                        <label for="factoryName">Factory name *</label>
+                        <input id="factoryName" type="text" placeholder="e.g. Nagpur Factory" required>
+                    </div>
+                    <div>
+                        <label for="factoryLocation">Factory area (for distance)</label>
+                        <input id="factoryLocation" type="text" placeholder="e.g. MIHAN, Hingna MIDC, Butibori">
+                    </div>
+                    <div>
+                        <label for="productName">Part name / description *</label>
+                        <input id="productName" type="text" placeholder="e.g. SKF Bearing 6205 2RS" required>
+                    </div>
+                    <div>
+                        <label for="partNumber">Part number</label>
+                        <input id="partNumber" type="text" placeholder="e.g. 6205-2RS">
+                    </div>
+                    <div>
+                        <label for="category">Category</label>
+                        <input id="category" type="text" placeholder="e.g. Bearing">
+                    </div>
+                    <div>
+                        <label for="quantity">Required quantity *</label>
+                        <input id="quantity" type="number" min="1" placeholder="10" required>
+                    </div>
+                    <div>
+                        <label for="urgency">Urgency</label>
+                        <select id="urgency">
+                            <option value="normal">Normal</option>
+                            <option value="urgent">Urgent</option>
+                            <option value="critical">Critical (line stopped)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sealType">Seal type</label>
+                        <input id="sealType" type="text" placeholder="2RS">
+                    </div>
+                    <div>
+                        <label for="bore">Bore (mm)</label>
+                        <input id="bore" type="number" step="any" min="0" placeholder="25">
+                    </div>
+                    <div>
+                        <label for="outerDiameter">Outer diameter (mm)</label>
+                        <input id="outerDiameter" type="number" step="any" min="0" placeholder="52">
+                    </div>
+                    <div>
+                        <label for="width">Width (mm)</label>
+                        <input id="width" type="number" step="any" min="0" placeholder="15">
+                    </div>
+                </div>
+
+                <button type="submit" id="searchButton">Find Suppliers</button>
+            </form>
+
+            <div id="searchMessage" class="message"></div>
+        </section>
+
+        <section class="panel" id="results" data-view="search">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">AI-ASSISTED PROCUREMENT RECOMMENDATION</p>
+                    <h2>Recommended Suppliers</h2>
+                </div>
+            </div>
+            <div id="recommendation"></div>
+            <div id="resultList">
+                <div class="empty-state">
+                    <h3>No search performed yet</h3>
+                    <p>Enter spare part details above to begin.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel" id="inventory" data-view="inventory">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">INVENTORY INTELLIGENCE</p>
+                    <h2>Upload Supplier Inventory</h2>
+                    <p class="muted">Upload a messy Excel (.xlsx) or CSV stock list. PartBridge recognises column names, cleans part numbers and names, and merges duplicates. PDF is not supported yet.</p>
+                </div>
+            </div>
+
+            <details class="inline-details">
+                <summary>Register a new supplier</summary>
+                <form id="supplierForm" class="form-grid">
+                    <div><label for="supplierName">Supplier name *</label>
+                        <input id="supplierName" type="text" required minlength="2" placeholder="e.g. Hingna Bearings"></div>
+                    <div><label for="supplierType">Type</label>
+                        <select id="supplierType">
+                            <option value="dealer">Spare-part dealer</option>
+                            <option value="repair shop">Repair shop</option>
+                            <option value="manufacturer">Manufacturer</option>
+                        </select></div>
+                    <div><label for="supplierLocation">Location (area) *</label>
+                        <input id="supplierLocation" type="text" required placeholder="e.g. Hingna MIDC, Nagpur"></div>
+                    <div><label for="supplierPhone">Phone</label>
+                        <input id="supplierPhone" type="text" placeholder="optional"></div>
+                    <div><label for="supplierLat">Latitude (optional)</label>
+                        <input id="supplierLat" type="number" step="any" min="-90" max="90" placeholder="21.1010"></div>
+                    <div><label for="supplierLng">Longitude (optional)</label>
+                        <input id="supplierLng" type="number" step="any" min="-180" max="180" placeholder="78.9860"></div>
+                    <div><button type="submit">Register supplier</button></div>
+                </form>
+                <p id="supplierMessage" class="message" aria-live="polite"></p>
+            </details>
+
+            <form id="uploadForm" class="form-grid upload-form">
+                <div>
+                    <label for="uploadSupplier">Supplier *</label>
+                    <select id="uploadSupplier" required></select>
+                </div>
+                <div>
+                    <label for="uploadFile">Inventory file (.xlsx or .csv, max 5 MB) *</label>
+                    <input id="uploadFile" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt" required>
+                </div>
+                <div class="checkbox-row">
+                    <input id="replaceStock" type="checkbox">
+                    <label for="replaceStock">Replace this supplier's existing stock (removes items not in the file)</label>
+                </div>
+                <div class="button-row">
+                    <button type="button" class="secondary" id="previewUpload">Preview cleaning</button>
+                    <button type="submit" id="importUpload">Import inventory</button>
+                </div>
+            </form>
+            <div id="uploadReport" aria-live="polite"></div>
+
+            <div class="section-heading analytics-subheading">
+                <div>
+                    <p class="eyebrow">LIVE DATABASE</p>
+                    <h2>Supplier Inventory</h2>
+                </div>
+                <button class="secondary" id="refreshInventory" type="button">Refresh</button>
+            </div>
+            <div id="inventoryList" class="table-wrap">Loading inventory...</div>
+        </section>
+
+        <section class="panel" id="requests" data-view="requests">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">FACTORY REQUIREMENTS</p>
+                    <h2>Factory Requests</h2>
+                </div>
+                <button class="secondary" id="refreshRequests" type="button">Refresh</button>
+            </div>
+            <div id="requestList" class="table-wrap">Loading requests...</div>
+        </section>
+
+        <section class="panel" id="broadcast" data-view="broadcast">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">EMERGENCY WORKFLOW</p>
+                    <h2>Emergency Supplier Broadcast</h2>
+                    <p class="muted">Send an urgent requirement to all registered suppliers and watch their responses arrive. Suppliers answer from the Supplier Portal below. (No SMS, WhatsApp or email is sent by this prototype.)</p>
+                </div>
+            </div>
+            <form id="broadcastForm" class="form-grid">
+                <div><label for="broadcastFactory">Factory name</label>
+                    <input id="broadcastFactory" type="text" required placeholder="Nagpur Factory"></div>
+                <div><label for="broadcastPart">Required part</label>
+                    <input id="broadcastPart" type="text" required placeholder="6205-2RS Bearing"></div>
+                <div><label for="broadcastQuantity">Quantity</label>
+                    <input id="broadcastQuantity" type="number" min="1" step="1" required value="10"></div>
+                <div><label for="broadcastUrgency">Urgency</label>
+                    <select id="broadcastUrgency">
+                        <option value="urgent">Urgent</option>
+                        <option value="critical">Critical (line stopped)</option>
+                        <option value="normal">Normal</option>
+                    </select></div>
+                <div><button type="submit">Broadcast to suppliers</button></div>
+            </form>
+            <div id="broadcastResult" class="message" aria-live="polite"></div>
+            <div id="broadcastLive"></div>
+        </section>
+
+        <section class="panel" id="portal" data-view="portal">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">SUPPLIER PORTAL</p>
+                    <h2>Incoming Emergency Requests</h2>
+                    <p class="muted">Choose a supplier to see the requests addressed to it, then accept (with price, quantity and delivery time) or reject. This prototype has no login; any user can act as any supplier.</p>
+                </div>
+                <button class="secondary" id="refreshPortal" type="button">Refresh</button>
+            </div>
+            <div class="form-grid">
+                <div><label for="portalSupplier">Acting as supplier</label>
+                    <select id="portalSupplier"></select></div>
+            </div>
+            <div id="portalInbox" class="portal-inbox"></div>
+        </section>
+
+        <section class="panel" id="analytics" data-view="analytics">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">BUSINESS IMPACT</p>
+                    <h2>Downtime Cost Avoided</h2>
+                    <p class="muted">Estimate what local sourcing could save. This is an estimate based on your inputs, not a guaranteed saving.</p>
+                </div>
+            </div>
+            <form id="avoidedForm" class="form-grid">
+                <div><label for="avoidedLoss">Production loss per hour (₹)</label>
+                    <input id="avoidedLoss" type="number" min="0" step="0.01" required value="5000"></div>
+                <div><label for="avoidedWithout">Expected wait without local supplier (hours)</label>
+                    <input id="avoidedWithout" type="number" min="0" step="0.1" required value="12"></div>
+                <div><label for="avoidedWith">Expected wait with local supplier (hours)</label>
+                    <input id="avoidedWith" type="number" min="0" step="0.1" required value="3"></div>
+                <div><label for="avoidedPartCost">Replacement part cost (₹)</label>
+                    <input id="avoidedPartCost" type="number" min="0" step="0.01" value="0"></div>
+                <div><button type="submit">Estimate downtime avoided</button></div>
+            </form>
+            <p id="avoidedResult" class="message" aria-live="polite"></p>
+
+            <div class="section-heading analytics-subheading">
+                <div>
+                    <h2>Downtime Cost Calculator</h2>
+                    <p class="muted">Estimate the financial impact of machine downtime.</p>
+                </div>
+            </div>
+            <form id="downtimeForm" class="form-grid">
+                <div><label for="hourlyLoss">Estimated loss per hour (₹)</label>
+                    <input id="hourlyLoss" type="number" min="0" step="0.01" required value="5000"></div>
+                <div><label for="downtimeHours">Downtime (hours)</label>
+                    <input id="downtimeHours" type="number" min="0" step="0.01" required value="3"></div>
+                <div><button type="submit">Calculate downtime cost</button></div>
+            </form>
+            <p id="downtimeResult" class="message" aria-live="polite"></p>
+
+            <div class="section-heading analytics-subheading">
+                <div>
+                    <h2>Supplier Savings Calculator</h2>
+                    <p class="muted">Compare a current price with an alternative supplier price.</p>
+                </div>
+            </div>
+            <form id="savingsForm" class="form-grid">
+                <div><label for="originalPrice">Original unit price (₹)</label>
+                    <input id="originalPrice" type="number" min="0" step="0.01" required value="1200"></div>
+                <div><label for="alternativePrice">Alternative unit price (₹)</label>
+                    <input id="alternativePrice" type="number" min="0" step="0.01" required value="950"></div>
+                <div><label for="savingsQuantity">Quantity</label>
+                    <input id="savingsQuantity" type="number" min="1" step="1" required value="10"></div>
+                <div><button type="submit">Calculate savings</button></div>
+            </form>
+            <p id="savingsResult" class="message" aria-live="polite"></p>
+
+            <div class="section-heading analytics-subheading">
+                <div>
+                    <h2>Pilot Metrics</h2>
+                    <p class="muted">Measured from searches actually run in this database. With the sample data these come from fictional suppliers.</p>
+                </div>
+                <button class="secondary" id="refreshMetrics" type="button">Refresh</button>
+            </div>
+            <div id="pilotMetrics" class="metrics-grid"></div>
+        </section>
+
+    </main>
+</div>
+
+<script src="script.js"></script>
+<script src="nav.js"></script>
+</body>
+</html>

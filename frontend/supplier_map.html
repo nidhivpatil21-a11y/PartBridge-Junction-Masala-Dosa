@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PartBridge | Nagpur Supplier Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f4f6fa; color: #202b3c; }
+        header { background: #17263d; color: white; padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+        header h1 { margin: 0 0 4px; font-size: 22px; }
+        header p { margin: 0; color: #c6d2e2; font-size: 13px; }
+        .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .controls input { padding: 9px; border-radius: 6px; border: 1px solid #44566f; font-size: 13px; width: 220px; }
+        .controls button { padding: 9px 14px; border: 0; border-radius: 6px; background: #4288df; color: white; font-weight: 600; cursor: pointer; }
+        .notice { padding: 10px 18px; background: #fff7e6; color: #76551b; font-size: 13px; }
+        .error { display: none; padding: 10px 18px; background: #fdecec; color: #9b2c2c; font-size: 13px; }
+        #map { height: 60vh; min-height: 360px; width: 100%; }
+        #list { padding: 16px 24px 32px; }
+        #list h2 { font-size: 17px; margin: 0 0 10px; }
+        table { width: 100%; border-collapse: collapse; background: white; font-size: 13px; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #edf0f4; }
+        th { color: #7c899b; }
+        .wrap { overflow-x: auto; }
+        a { color: #286fc1; }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>PartBridge Supplier Map · Nagpur</h1>
+            <p>Suppliers registered in PartBridge, with their listed stock. <a href="index.html" style="color:#9cc4ff">← Back to dashboard</a></p>
+        </div>
+        <form class="controls" id="factoryForm">
+            <input id="factoryArea" type="text" placeholder="Your factory area, e.g. MIHAN" aria-label="Factory area">
+            <button type="submit">Show distances</button>
+        </form>
+    </header>
+    <div class="notice" id="notice">Loading suppliers...</div>
+    <div class="error" id="mapError">Map tiles could not be loaded (internet or tile access needed). The supplier table below still works.</div>
+    <div class="error" id="apiError"></div>
+    <div id="map" role="application" aria-label="Map of PartBridge suppliers around Nagpur"></div>
+    <div id="list"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const API_URL = window.PARTBRIDGE_API_URL ||
+    (location.pathname.startsWith("/app")
+        ? location.origin
+        : (["localhost", "127.0.0.1", ""].includes(location.hostname)
+            ? "http://127.0.0.1:8000" : location.origin));
+        // Approximate area centres - used only when a supplier has no stored coordinates.
+        const AREAS = {
+            "mihan": [21.0220, 79.0470], "hingna": [21.1000, 78.9850], "butibori": [20.9450, 79.0150],
+            "wadi": [21.1680, 78.9980], "kalmeshwar": [21.2300, 78.9200], "kamptee": [21.2250, 79.1980],
+            "khapri": [21.0500, 79.0200], "sitabuldi": [21.1420, 79.0820], "umred": [20.8500, 79.3270],
+            "nagpur": [21.1458, 79.0882]
+        };
+        const $ = (id) => document.getElementById(id);
+        let map = null, markerLayer = null, factoryMarker = null;
+        let suppliers = [], stats = {};
+
+        function findArea(text) {
+            const t = String(text || "").toLowerCase();
+            const key = Object.keys(AREAS).sort((a, b) => b.length - a.length).find((k) => t.includes(k));
+            return key ? AREAS[key] : null;
+        }
+        function position(s) {
+            if (s.latitude != null && s.longitude != null) return { ll: [s.latitude, s.longitude], approx: false };
+            const a = findArea(s.location);
+            return a ? { ll: a, approx: true } : null;
+        }
+        function km(a, b) {
+            const R = 6371.0088, rad = (d) => d * Math.PI / 180;
+            const dp = rad(b[0] - a[0]), dl = rad(b[1] - a[1]);
+            const h = Math.sin(dp / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dl / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h)) * 1.3; // rough road estimate
+        }
+        function line(label, value) {
+            const div = document.createElement("div");
+            const b = document.createElement("strong");
+            b.textContent = label + ": ";
+            div.append(b, document.createTextNode(value));
+            return div;
+        }
+        function popup(s, pos, distance) {
+            const box = document.createElement("div");
+            const title = document.createElement("strong");
+            title.textContent = s.name;
+            box.appendChild(title);
+            const st = stats[s.id] || { items: 0, verified: 0, units: 0 };
+            box.append(
+                line("Type", s.supplier_type || "supplier"),
+                line("Location", s.location || "-"),
+                line("Listed parts", `${st.items} (${st.verified} verified)`),
+                line("Total units", String(st.units)));
+            if (distance != null) box.appendChild(line("Est. road distance", `${distance.toFixed(1)} km`));
+            if (pos.approx) {
+                const em = document.createElement("em");
+                em.textContent = "Approximate position (area centre), not a street address.";
+                box.appendChild(em);
+            }
+            return box;
+        }
+
+        function render(factoryLL) {
+            const rows = [];
+            if (markerLayer) markerLayer.clearLayers();
+            if (factoryMarker) { map && map.removeLayer(factoryMarker); factoryMarker = null; }
+            if (map && factoryLL) {
+                factoryMarker = L.circleMarker(factoryLL, { radius: 9, color: "#c0392b", fillOpacity: 0.8 })
+                    .addTo(map).bindPopup("Your factory (approximate area)");
+            }
+            const bounds = [];
+            suppliers.forEach((s) => {
+                const pos = position(s);
+                const d = pos && factoryLL ? km(factoryLL, pos.ll) : null;
+                rows.push({ s, pos, d });
+                if (pos && map) {
+                    L.marker(pos.ll).addTo(markerLayer).bindPopup(popup(s, pos, d));
+                    bounds.push(pos.ll);
+                }
+            });
+            if (map && factoryLL) bounds.push(factoryLL);
+            if (map && bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+            if (factoryLL) rows.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+            renderTable(rows);
+        }
+
+        function renderTable(rows) {
+            const list = $("list");
+            list.replaceChildren();
+            const h = document.createElement("h2");
+            h.textContent = `Suppliers (${rows.length})`;
+            list.appendChild(h);
+            if (!rows.length) { list.appendChild(document.createTextNode("No suppliers registered yet. Add suppliers or load sample data from the dashboard.")); return; }
+            const wrap = document.createElement("div");
+            wrap.className = "wrap";
+            const table = document.createElement("table");
+            const head = table.createTHead().insertRow();
+            ["Supplier", "Type", "Location", "Listed parts", "Verified", "Distance"].forEach((t) => {
+                const th = document.createElement("th"); th.textContent = t; head.appendChild(th);
+            });
+            const body = table.createTBody();
+            rows.forEach(({ s, pos, d }) => {
+                const st = stats[s.id] || { items: 0, verified: 0 };
+                const tr = body.insertRow();
+                [s.name, s.supplier_type || "-", s.location || "-", st.items, st.verified,
+                 d != null ? `${d.toFixed(1)} km` : (pos ? "-" : "location unknown")].forEach((v) => {
+                    tr.insertCell().textContent = String(v);
+                });
+            });
+            wrap.appendChild(table);
+            list.appendChild(wrap);
+        }
+
+        async function load() {
+            try {
+                const [sup, inv] = await Promise.all([
+                    fetch(`${API_URL}/suppliers`).then((r) => { if (!r.ok) throw new Error("suppliers " + r.status); return r.json(); }),
+                    fetch(`${API_URL}/inventory`).then((r) => { if (!r.ok) throw new Error("inventory " + r.status); return r.json(); })
+                ]);
+                suppliers = sup;
+                stats = {};
+                inv.forEach((i) => {
+                    const st = stats[i.supplier_id] || (stats[i.supplier_id] = { items: 0, verified: 0, units: 0 });
+                    st.items += 1; st.units += i.quantity; if (i.is_verified) st.verified += 1;
+                });
+                const approx = suppliers.some((s) => s.latitude == null && findArea(s.location));
+                $("notice").textContent = suppliers.length
+                    ? (approx ? "Some markers use approximate area centres, not exact addresses. Sample-data suppliers are fictional."
+                              : "Markers use the coordinates stored for each supplier.")
+                    : "No suppliers registered yet.";
+            } catch (error) {
+                $("apiError").style.display = "block";
+                $("apiError").textContent = "Could not load data from the backend at " + API_URL + " (" + error.message + "). Is it running?";
+                $("notice").textContent = "";
+            }
+            render(null);
+        }
+
+        if (typeof L === "undefined") {
+            $("mapError").style.display = "block";
+            $("map").style.display = "none";
+        } else {
+            map = L.map("map").setView([21.1458, 79.0882], 10);
+            markerLayer = L.layerGroup().addTo(map);
+            const tiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            tiles.on("tileerror", () => { $("mapError").style.display = "block"; });
+        }
+
+        $("factoryForm").addEventListener("submit", (event) => {
+            event.preventDefault();
+            const ll = findArea($("factoryArea").value);
+            if (!ll) { $("notice").textContent = "Factory area not recognised. Try MIHAN, Hingna, Butibori, Wadi, Kalmeshwar, Kamptee, Khapri or Nagpur."; return; }
+            render(ll);
+        });
+        load();
+    </script>
+</body>
+</html>

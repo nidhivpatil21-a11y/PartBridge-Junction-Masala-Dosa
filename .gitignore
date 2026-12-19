@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/partbridge.db
+.DS_Store
+backend/*.db
+*.db
+.env
